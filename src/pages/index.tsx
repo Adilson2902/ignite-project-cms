@@ -1,115 +1,72 @@
+import { useState } from 'react';
 import { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { RichText } from 'prismic-dom';
-import { AiOutlineCalendar, AiOutlineUser } from 'react-icons/ai';
-
-import { getPrismicClient } from '../services/prismic';
-
-import commonStyles from '../styles/common.module.scss';
+import { getArticlePage, ArticlePage } from '../lib/articles';
+import { shortDate } from '../lib/date';
 import styles from './home.module.scss';
 
-interface Content {
-  type: string;
-  text: string;
-  span: any;
-}
-
-interface Post {
-  slug?: string;
-  uid?: string;
-  first_publication_date: string | null;
-  data: {
-    title: string;
-    subtitle: string;
-    author: string;
-    content: Content;
-  };
-}
-
-interface PostPagination {
-  next_page?: string;
-  results: Post[];
-}
-
 interface HomeProps {
-  postsPagination: PostPagination;
+  postsPagination: ArticlePage;
 }
 
-export default function Home(props: HomeProps): JSX.Element {
-  // eslint-disable-next-line react/destructuring-assignment
-  const { results } = props.postsPagination;
+export default function Home({ postsPagination }: HomeProps): JSX.Element {
+  const [posts, setPosts] = useState(postsPagination.results);
+  const [next, setNext] = useState(postsPagination.next_page);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function more(): Promise<void> {
+    if (!next || loading) return;
+    setLoading(true);
+    setMessage('');
+    try {
+      const response = await fetch(next);
+      if (response.ok === false) throw new Error();
+      const data: ArticlePage = await response.json();
+      if (!Array.isArray(data.results)) throw new Error();
+      const known = new Set(posts.map(post => post.uid));
+      const added = data.results.filter(post => post.uid && !known.has(post.uid));
+      setPosts(previous => [...previous, ...added]);
+      setNext(data.next_page);
+      setMessage(added.length === 1 ? '1 artigo adicionado.' : added.length + ' artigos adicionados.');
+    } catch {
+      setMessage('Não foi possível carregar mais artigos. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <>
-      <Head>
-        <title>Posts | Desafio Ignite</title>
-      </Head>
+      <Head><title>Artigos | SpaceTraveling</title></Head>
       <main className={styles.container}>
-        <div className={styles.posts}>
-          {results.map(i => {
-            return (
-              <Link href={`/posts/${i.slug}`} key={i.slug}>
-                <a>
-                  <strong>{i.data.title}</strong>
-                  <p>{i.data.content[0].text || ''}</p>
-
-                  <div className={styles.rowDate}>
-                    <div className={styles.rowIcon}>
-                      <AiOutlineCalendar
-                        style={{ marginRight: 7 }}
-                        size={20}
-                        color="#BBBBBB"
-                      />
-                      <time>{i.first_publication_date}</time>
-                    </div>
-                    <div className={styles.rowIcon}>
-                      <AiOutlineUser
-                        color="#BBBBBB"
-                        style={{ marginRight: 7, marginLeft: 7 }}
-                        size={20}
-                      />
-                      {i.data.author}
-                    </div>
-                  </div>
-                </a>
-              </Link>
-            );
-          })}
-        </div>
+        <h1>Últimos artigos</h1>
+        {!posts.length && <p>Nenhum artigo publicado ainda.</p>}
+        {posts.map(post => (
+          <article key={post.uid}>
+            <Link href={`/post/${post.uid}`}>
+              <a>
+                <h2>{post.data.title}</h2>
+                <p>{post.data.subtitle}</p>
+                <div className={styles.byline}>
+                  <time dateTime={post.first_publication_date || undefined}>{shortDate(post.first_publication_date)}</time>
+                  <span>{post.data.author}</span>
+                </div>
+              </a>
+            </Link>
+          </article>
+        ))}
+        <p role="status">{message}</p>
+        {next && <button type="button" onClick={more} disabled={loading}>
+          {loading ? 'Carregando…' : 'Carregar mais posts'}
+        </button>}
       </main>
     </>
   );
 }
 
-export const getStaticProps = async () => {
-  const prismic = getPrismicClient({});
-  const postsResponse = await prismic.getByType('post');
-
-  const posts = postsResponse.results.map(i => ({
-    slug: i.uid,
-    uid: i.uid,
-    first_publication_date: new Date(
-      i.first_publication_date
-    ).toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    }),
-    data: {
-      title: i.data.title,
-      subtitle: i.data.subtitle,
-      author: i.data.author,
-      banner: {},
-      content: i.data.content.map(i => i.heading[0]),
-    },
-  }));
-
-  return {
-    props: {
-      postsPagination: {
-        results: posts,
-      },
-    },
-  };
-};
+export const getStaticProps: GetStaticProps<HomeProps> = async () => ({
+  props: { postsPagination: await getArticlePage(1) },
+  revalidate: 120,
+});

@@ -1,1 +1,16 @@
-// TODO
+.banner { display: block; width: 100%; height: clamp(155px, 30vw, 420px); object-fit: cover; }
+.article {
+  max-width: 750px;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 62px) 22px 80px;
+  overflow-wrap: anywhere;
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.04em; }
+  h2 { font-size: clamp(1.45rem, 3.7vw, 2rem); margin-bottom: 1rem; }
+  section { margin-bottom: 2.5rem; }
+  p, li { color: #e4e7ef; font-size: 1.12rem; line-height: 1.8; margin-bottom: 1rem; }
+  ul, ol { padding-left: 1.5rem; }
+  a { color: #ff8abc; text-decoration: underline; }
+  img { max-width: 100%; height: auto; }
+  pre { overflow-x: auto; }
+}
+.meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 24px 0 42px; color: #c4c9d3; font-size: .94rem; }

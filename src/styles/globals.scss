@@ -14,3 +14,5 @@ a {
   list-style: none;
   text-decoration: none;
 }
+body { font-family: Inter, system-ui, sans-serif; color: #f8f8f8; }
+:focus-visible { outline: 3px solid #ff8abc; outline-offset: 5px; }

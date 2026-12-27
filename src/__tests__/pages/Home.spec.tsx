@@ -117,9 +117,8 @@ describe('Home', () => {
       getStaticPropsContext
     )) as GetStaticPropsResult;
 
-    expect(response.props.postsPagination.next_page).toEqual(
-      postsPaginationReturn.next_page
-    );
+    // O navegador recebe apenas o endereço local, sem parâmetros privados do CMS.
+    expect(response.props.postsPagination.next_page).toEqual('/api/articles?page=2');
     expect(response.props.postsPagination.results).toEqual(
       expect.arrayContaining([
         expect.objectContaining(postsPaginationReturn.results[0]),
